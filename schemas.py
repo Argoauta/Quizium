@@ -1,14 +1,25 @@
-from pydantic import BaseModel, EmailStr
-from typing import List, Optional
+from pydantic import BaseModel, EmailStr, field_validator
+from typing import List
 from models import UserRole
 
-
-# --- Схемы для Пользователей ---
 
 class UserCreate(BaseModel):
     email: EmailStr
     password: str
     role: UserRole
+
+    @field_validator("password")
+    @classmethod
+    def password_min_length(cls, v: str) -> str:
+        if len(v) < 8:
+            raise ValueError("Пароль должен содержать минимум 8 символов")
+        return v
+
+
+# Отдельная схема для логина — role не нужна
+class UserLogin(BaseModel):
+    email: EmailStr
+    password: str
 
 
 class UserResponse(BaseModel):
@@ -25,8 +36,6 @@ class Token(BaseModel):
     token_type: str
 
 
-# --- Схемы для Тестов и Вопросов ---
-
 class QuestionCreate(BaseModel):
     text: str
     correct_answer: str
@@ -35,8 +44,8 @@ class QuestionCreate(BaseModel):
 class QuestionResponse(BaseModel):
     id: int
     text: str
+    # correct_answer намеренно не возвращается студентам
 
-    # correct_answer НЕ отдаем в этой схеме, чтобы ученики не видели его в API
     class Config:
         from_attributes = True
 
@@ -54,8 +63,6 @@ class TestResponse(BaseModel):
     class Config:
         from_attributes = True
 
-
-# --- Схемы для выполнения теста (Submit) ---
 
 class AnswerAttempt(BaseModel):
     question_id: int
